@@ -1,49 +1,64 @@
-# Dynmap — Forge 1.12.2 Hard Fork
+# Modern Dynmap
 
-A hard fork of [Dynmap](https://github.com/webbukkit/dynmap) (dynamic web mapping for Minecraft
-servers), stripped down to support **Minecraft 1.12.2 on Forge only**. All other platform modules
-(Spigot/Bukkit, Fabric, Forge 1.14+) have been removed.
+A live, browser-based map for **Minecraft 1.12.2 Forge servers**.
+
+Modern Dynmap is a fork of [Dynmap](https://github.com/webbukkit/dynmap) by mikeprimm and
+the Dynmap contributors. It supports **Minecraft 1.12.2 on Forge only**, and it is not
+affiliated with or supported by the original Dynmap project. Please don't report problems
+with this fork upstream. Dynmap is licensed under the Apache License 2.0; see `LICENSE` and
+`NOTICE`.
+
+## What's different from Dynmap
+
+- **On-demand rendering.** A tile is rendered the moment the web map requests it, then cached
+  on disk. When a chunk changes, the affected tiles are only marked stale:
+  - tiles someone is currently looking at are re-rendered right away;
+  - all other tiles are re-rendered the next time someone requests them.
+
+  The stale flags survive restarts. To get Dynmap's background re-rendering back, set
+  `render-on-demand: false`.
+- **Live tile status on the map** (can be switched off in the sidebar):
+  - blue dashed: requested
+  - orange pulsing: rendering
+  - gray dashed: not rendered yet (queued)
+  - plain black: no map data (the chunks haven't been generated yet)
+- **Fast overviews.** Zoomed-out tiles are rendered directly at low resolution, so every
+  zoom level fills in tile by tile right away instead of waiting for all detailed tiles below.
+- **Worlds as tabs**: Overworld, Nether and The End each get a tab; the Overworld is the default.
+- **WebSocket push updates** instead of AJAX polling: port `websocket-port`, default 8124.
+- **Modern web UI.** It has a collapsible sidebar, a location readout, a chat box and dark
+  styling. The map area ends where the sidebar starts, so no map control is hidden under it.
+- **Slimmed down.** Only file-tree storage is supported; the SQLite, MySQL, MariaDB,
+  PostgreSQL, MS SQL and S3 backends are gone. External-webserver/PHP mode is also gone,
+  so the embedded web server is always used.
 
 ## Repository layout
 
-- `DynmapCore/` — shared core implementation (HD map rendering pipeline, embedded web server,
-  storage backends, marker system)
-- `DynmapCoreAPI/` — shared public API
-- `forge-1.12.2/` — the Forge 1.12.2 mod implementation (the only buildable module)
-- `libs/s3lite/` — vendored `s3lite` jars/poms used by the S3 storage backend (the original
-  JitPack upstream is gone)
+All code lives under `src/`. The modules stay in separate folders:
 
-The Forge module compiles the `DynmapCore` + `DynmapCoreAPI` sources directly (see the
-`sourceSets` block in `forge-1.12.2/build.gradle`), so there are no separate builds for the
-core modules.
+- `src/api/` is the public API (formerly `DynmapCoreAPI`).
+- `src/core/` is the core implementation (formerly `DynmapCore`): the rendering pipeline,
+  the embedded web server, the web UI (`src/core/resources/extracted/web`), storage and markers.
+  `src/core/test/` holds JUnit reference tests that aren't wired into the build.
+- `src/forge/` is the Forge 1.12.2 platform code and the mod entry point.
+
+A single Gradle project (the root `build.gradle`) compiles all three source folders into one
+mod jar.
 
 ## Building
 
-**JDK 8 is required** — the legacy toolchain (Gradle 5.6.4 + ForgeGradle 2.3) does not run on
-newer JDKs.
+**JDK 8 is required.** The legacy toolchain (Gradle 4.10 wrapper + ForgeGradle 2.3) does not
+run on newer JDKs.
 
 ```bash
 ./gradlew build
 ```
 
-The final reobfuscated mod jar is produced as `Dynmap-<version>-forge-1.12.2.jar`
-(internals under `forge-1.12.2/build/`, final jar copied to `target/`).
-
-For IDE development, generate a workspace with `./gradlew setupDecompWorkspace`
-(and `./gradlew idea` / `./gradlew eclipse` as needed).
+The reobfuscated mod jar is written to `target/ModernDynmap-<version>-forge-1.12.2.jar`.
 
 ## Installing
 
-Drop the built jar into the `mods/` folder of a Minecraft 1.12.2 Forge server or client.
-Dynmap creates its `dynmap/` data folder and `dynmap-web/` resources on first run and serves
-the map via its embedded web server (port 8123 by default — see `configuration.txt`).
-
-## Notes
-
-- Map updates are pushed to the web UI over a **WebSocket server** (Java-WebSocket, default port
-  8124, configurable via `websocket-port` in configuration.txt; set to 0 to disable, in which case
-  the web UI falls back to polling the update endpoint). Clients authenticate with a single-use
-  token from `up/wstoken`, bound to their web session.
-- The `runServer`/`runClient` dev-environment tasks are **not maintained** in this fork.
-- The `io.github.linktosriram.s3lite` dependency (S3 map storage) is vendored in `libs/s3lite/`
-  as version `0.0.2`; the original JitPack repository no longer exists.
+Drop the jar into the `mods/` folder of a Minecraft 1.12.2 Forge server. The mod id is still
+`dynmap`, so existing `dynmap/` data folders, configs and mods using the Dynmap API keep
+working. The map is served by the embedded web server on port 8123 by default (see
+`configuration.txt`).

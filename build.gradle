@@ -1,50 +1,161 @@
-plugins {
-    id  "com.github.johnrengelman.shadow" version "2.0.4"
-    id  'java'
-    id  'maven-publish'
-}
-
-apply plugin: 'eclipse'
-
-eclipse {
-    project {
-        name = "Dynmap(Forge-Legacy-1.12.2)"
+// Modern Dynmap - a fork of Dynmap (https://github.com/webbukkit/dynmap) for Minecraft 1.12.2 Forge only.
+//
+// Single Gradle project. Sources live under src/, split by module:
+//   src/api   - DynmapCoreAPI (public API)
+//   src/core  - DynmapCore (internal implementation)
+//   src/forge - Forge 1.12.2 platform entry point
+buildscript {
+    repositories {
+        mavenCentral()
+        maven { url = "https://repo.spongepowered.org/maven" }
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:2.3-SNAPSHOT'
     }
 }
 
-allprojects  {
-  repositories {
-     mavenLocal()
-     maven { url "https://repo.maven.apache.org/maven2" }
-     maven { url "https://repo.mikeprimm.com" }
-  }
-
-  apply plugin: 'java'
-
-  group = 'us.dynmap'
-  version = '4.0'
-
+plugins {
+    id 'com.github.johnrengelman.shadow' version '2.0.4'
 }
 
-class Globals {
-  String buildNumber =  System.getenv().BUILD_NUMBER ?: "Dev"
-}
-ext {
-  globals = new Globals()
+apply plugin: 'net.minecraftforge.gradle.forge'
+apply plugin: 'eclipse'
+
+group = 'us.dynmap'
+version = '4.0'
+ext.buildNumber = System.getenv().BUILD_NUMBER ?: "Dev"
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
 }
 
-subprojects {
-  apply plugin: "com.github.johnrengelman.shadow"
-  apply plugin: 'java'
-  apply plugin: 'maven-publish'
-
-  sourceCompatibility = 1.8
-  targetCompatibility = 1.8
-  tasks.withType(JavaCompile) {
-  	options.encoding = 'UTF-8'
-  }
+sourceSets {
+    main.java.srcDirs = ['src/forge/java', 'src/core/java', 'src/api/java']
+    main.resources.srcDirs = ['src/forge/resources', 'src/core/resources']
+    // src/core/test holds JUnit reference tests; they are intentionally not wired into the build
 }
+
+eclipse {
+    project {
+        name = "ModernDynmap(Forge-1.12.2)"
+    }
+}
+
+repositories {
+    mavenCentral()                                          // Maven Central
+    maven { url = 'https://repo.spongepowered.org/maven' }  // SpongePowered
+}
+
+dependencies {
+    implementation 'javax.servlet:javax.servlet-api:3.1.0'	// '3.1' does not exist on Maven Central
+    implementation 'org.eclipse.jetty:jetty-server:9.4.26.v20200117'
+    implementation 'org.eclipse.jetty:jetty-servlet:9.4.26.v20200117'
+    implementation 'com.googlecode.json-simple:json-simple:1.1.1'
+    implementation 'org.yaml:snakeyaml:1.23'	// DON'T UPDATE - NEWER ONE TRIPS ON WINDOWS ENCODED FILES
+    implementation 'com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20180219.1'
+    implementation 'org.spongepowered:spongeapi:7.0.0'
+    implementation 'org.java-websocket:Java-WebSocket:1.5.7'	// WebSocket push updates (replaces web UI polling)
+    implementation 'org.slf4j:slf4j-api:2.0.6'			// required by Java-WebSocket (no binding: runs as NOP logger)
+}
+
+minecraft {
+    version = "1.12.2-14.23.5.2847"
+    mappings = "snapshot_20180814"
+    runDir = project.findProperty('runDir') ?: 'run'    // ./gradlew runServer -PrunDir=<dir>
+    replaceIn "Version.java"
+    replace "@VERSION@", project.version + '-' + project.ext.buildNumber
+    replace "@BUILD_NUMBER@", project.ext.buildNumber
+}
+
+project.archivesBaseName = "ModernDynmap-forge-1.12.2"
+
+processResources {
+    // replace stuff in mcmod.info, nothing else
+    filesMatching([
+        'core.yml',
+        'lightings.txt',
+        'perspectives.txt',
+        'shaders.txt',
+        'mcmod.info',
+        'extracted/web/version.js',
+        'extracted/web/index.html',
+        'extracted/web/login.html'
+    ]) {
+        // replace version and mcversion
+        expand(
+            buildnumber: project.ext.buildNumber,
+            version: project.version,
+            mcversion: "1.12.2"
+        )
+    }
+}
+
+shadowJar {
+    dependencies {
+        include(dependency('com.googlecode.json-simple:json-simple:'))
+        include(dependency('org.yaml:snakeyaml:'))
+        include(dependency('com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:'))
+        include(dependency('javax.servlet::'))
+        include(dependency('org.eclipse.jetty::'))
+        include(dependency('org.eclipse.jetty.orbit:javax.servlet:'))
+        include(dependency('org.java-websocket:Java-WebSocket:'))
+        include(dependency('org.slf4j:slf4j-api:'))
+        exclude("META-INF/maven/**")
+        exclude("META-INF/services/**")
+        // FML 1.12.2 (ASM 5.2) cannot parse Java 9+ class files and rejects the
+        // whole mod jar over them. The game runs on Java 8, where these are ignored anyway.
+        exclude("META-INF/versions/**")
+        exclude("module-info.class")
+        exclude("**/module-info.class")
+    }
+    relocate('org.json.simple', 'org.dynmap.json.simple')
+    relocate('org.yaml.snakeyaml', 'org.dynmap.snakeyaml')
+    relocate('org.eclipse.jetty', 'org.dynmap.jetty')
+    relocate('org.owasp.html', 'org.dynmap.org.owasp.html')
+    relocate('javax.servlet', 'org.dynmap.javax.servlet' )
+    relocate('org.java_websocket', 'org.dynmap.java_websocket')
+    relocate('org.slf4j', 'org.dynmap.slf4j')
+    archiveName = "ModernDynmap-${project.version}-forge-1.12.2.jar"
+    destinationDir = file 'target'
+    manifest {
+        attributes 'FMLAT': 'dynmap_at.cfg'
+    }
+}
+
+shadowJar.doLast {
+    task ->
+        ant.checksum file: task.archivePath
+}
+
+reobf {
+    shadowJar {
+        mappingType = 'SEARGE'
+    }
+}
+
+task deobfJar(type: Jar) {
+    from sourceSets.main.output
+    classifier = 'dev'
+}
+
+artifacts {
+    archives deobfJar
+}
+
+build.dependsOn(shadowJar)
 
 clean {
-  delete "target"
+    delete "target"
+}
+
+// ForgeGradle 2.3's run tasks only see the legacy 'runtime' configuration; add the
+// 'implementation' libraries (Jetty, WebSocket, ...) so ./gradlew runServer works.
+afterEvaluate {
+    ['runServer', 'runClient'].each { n ->
+        def t = tasks.findByName(n)
+        if (t != null)
+            t.classpath(configurations.runtimeClasspath)
+    }
 }

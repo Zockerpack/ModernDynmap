@@ -1,0 +1,18 @@
+[
+{
+  "modid": "dynmap",
+  "name": "Modern Dynmap",
+  "description": "Live, Google Maps style web map for Minecraft 1.12.2 Forge servers. Modern Dynmap is an independent fork of Dynmap for Minecraft 1.12.2 (Forge) only; it is not affiliated with or supported by the original Dynmap project.",
+  "version": "${version}",
+  "mcversion": "${mcversion}",
+  "url": "",
+  "updateUrl": "",
+  "authors": [
+    "zocker-160"
+  ],
+  "credits": "Based on Dynmap (https://github.com/webbukkit/dynmap) by mikeprimm and the Dynmap contributors, licensed under the Apache License 2.0.",
+  "logoFile": "",
+  "screenshots": [ ],
+  "dependencies": []
+}
+]
