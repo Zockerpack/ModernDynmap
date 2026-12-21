@@ -311,6 +311,11 @@ webserver-port: 8123
 # Note: this is a second TCP port - if you firewall or reverse-proxy the web port, account for this one too.
 websocket-port: 8124
 
+# Record server stats (online players, CPU, RAM, disk usage) once a minute into
+# dynmap/serverstats.db (SQLite) and show them in the web UI (chart button, top left).
+# Delete the history with: /dynmap serverstats reset
+server-stats: true
+
 # Maximum concurrent session on internal web server - limits resources used in Bukkit server
 max-sessions: 30
 

@@ -1421,3 +1421,41 @@ div.statusmessage {
   border-radius: 5px;
   }
 }
+
+/* ---- Server stats (button top left, chart panel) ---- */
+.dynmap .dynmap-stats-button {
+  display: flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0; cursor: pointer;
+  color: var(--dm-text); background: var(--dm-surface);
+  border: 1px solid var(--dm-border); border-radius: var(--dm-radius-sm);
+  box-shadow: var(--dm-shadow); backdrop-filter: var(--dm-blur);
+}
+.dynmap .dynmap-stats-button:hover { background: var(--dm-surface-solid); color: var(--dm-accent); }
+.dynmap .dynmap-stats-panel {
+  position: absolute; top: var(--dm-gap); left: 58px; z-index: 1100;
+  right: calc(var(--dm-sidebar-w) + var(--dm-gap)); min-width: 300px;
+  height: max(75%, 480px); max-height: calc(100% - 2 * var(--dm-gap));
+  display: flex; flex-direction: column; overflow-y: auto; box-sizing: border-box;
+  transition: right 0.2s ease;
+  padding: 10px 12px; color: var(--dm-text); font-family: var(--dm-font); font-size: 12px;
+  background: var(--dm-surface); border: 1px solid var(--dm-border); border-radius: var(--dm-radius);
+  box-shadow: var(--dm-shadow); backdrop-filter: var(--dm-blur);
+}
+.dynmap .dynmap-stats-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.dynmap .dynmap-stats-title { font-weight: 600; font-size: 14px; flex: 1; }
+.dynmap .dynmap-stats-nav { display: flex; align-items: center; gap: 4px; }
+.dynmap .dynmap-stats-day { min-width: 130px; text-align: center; font-variant-numeric: tabular-nums; }
+.dynmap .dynmap-stats-head button {
+  cursor: pointer; color: var(--dm-text); background: var(--dm-surface-raised);
+  border: 1px solid var(--dm-border); border-radius: var(--dm-radius-sm);
+  padding: 2px 8px; font-size: 13px; line-height: 18px;
+}
+.dynmap .dynmap-stats-head button:hover:not(:disabled) { background: var(--dm-surface-hover); }
+.dynmap .dynmap-stats-head button:disabled { opacity: 0.35; cursor: default; }
+.dynmap .dynmap-stats-status { color: var(--dm-text-muted); padding: 4px 0; }
+.dynmap.sidebar-collapsed .dynmap-stats-panel,
+.dynmap.nopanel .dynmap-stats-panel { right: var(--dm-gap); }
+.dynmap .dynmap-stats-chart { margin-top: 8px; flex: 1 1 0; min-height: 110px; display: flex; flex-direction: column; }
+.dynmap .dynmap-stats-chart-head { display: flex; justify-content: space-between; gap: 8px; color: var(--dm-text-muted); margin-bottom: 2px; }
+.dynmap .dynmap-stats-value { color: var(--dm-text); font-family: var(--dm-mono); font-size: 11px; white-space: nowrap; }
+.dynmap .dynmap-stats-chart canvas { display: block; width: 100%; flex: 1 1 0; min-height: 0; }

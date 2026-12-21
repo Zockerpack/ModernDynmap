@@ -51,6 +51,10 @@ public class ConfigJSServlet extends HttpServlet {
         /* Get WebSocket token URL */
         sb.append("  wstoken: '");
         sb.append(core.configuration.getString("url/wstoken", "up/wstoken"));
+        sb.append("',\n");
+        /* Get server stats URL */
+        sb.append("  serverstats: '");
+        sb.append(core.configuration.getString("url/serverstats", "up/serverstats"));
         sb.append("'\n }\n};\n");
         outputBytes = sb.toString().getBytes(cs_utf8);
     }

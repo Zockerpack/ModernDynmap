@@ -99,6 +99,7 @@ public class DynmapCore implements DynmapCommonAPI {
     private int webport = 0;
     private int websocketport = 0;
     private DynmapWebSocketServer updateWebSocketServer = null;
+    private ServerStatsRecorder serverStats = null;
     private HandlerRouter router = null;
     public MapManager mapManager = null;
     public PlayerList playerList;
@@ -1023,6 +1024,14 @@ public class DynmapCore implements DynmapCommonAPI {
         if (updateWebSocketServer != null) {
             addServlet("/up/wstoken", new WsTokenServlet(this));
         }
+        if (configuration.getBoolean("server-stats", true)) {
+            if (serverStats == null) {
+                ServerStatsRecorder rec = new ServerStatsRecorder(this);
+                if (rec.start()) serverStats = rec;
+            }
+            if (serverStats != null)
+                addServlet("/up/serverstats", new org.dynmap.servlet.ServerStatsServlet(serverStats));
+        }
     }
 
     public DynmapWebSocketServer getUpdateWebSocketServer() {
@@ -1079,6 +1088,10 @@ public class DynmapCore implements DynmapCommonAPI {
     }
 
     public void disableCore() {
+        if (serverStats != null) {
+            serverStats.stop();
+            serverStats = null;
+        }
         if(persist_ids_by_ip)
             saveIDsByIP();
         
@@ -1226,6 +1239,7 @@ public class DynmapCore implements DynmapCommonAPI {
         "stats",
         "triggerstats",
         "resetstats",
+        "serverstats",
         "sendtoweb",
         "pause",
         "purgequeue",
@@ -1290,6 +1304,7 @@ public class DynmapCore implements DynmapCommonAPI {
         new CommandInfo("dynmap", "stats", "Show render statistics."),
         new CommandInfo("dynmap", "triggerstats", "Show render update trigger statistics."),
         new CommandInfo("dynmap", "resetstats", "Reset render statistics."),
+        new CommandInfo("dynmap", "serverstats", "reset", "Delete all recorded server stats (players/CPU/RAM/disk history)."),
         new CommandInfo("dynmap", "sendtoweb", "<msg>", "Send message <msg> to web users."),
         new CommandInfo("dynmap", "purgequeue", "Empty all pending tile updates from update queue."),
         new CommandInfo("dynmap", "purgequeue", "<world>", "Empty all pending tile updates from update queue for world <world>."),
@@ -1865,6 +1880,19 @@ public class DynmapCore implements DynmapCommonAPI {
                     mapManager.resetStats(sender, null);
                 else
                     mapManager.resetStats(sender, args[1]);
+            } else if (c.equals("serverstats") && checkPlayerPermission(sender, "serverstats")) {
+                if (serverStats == null) {
+                    sender.sendMessage("Server stats recording is disabled");
+                } else if (args.length > 1 && args[1].equalsIgnoreCase("reset")) {
+                    try {
+                        int n = serverStats.reset();
+                        sender.sendMessage("Server stats reset (" + n + " samples deleted)");
+                    } catch (Exception e) {
+                        sender.sendMessage("Server stats reset failed: " + e.getMessage());
+                    }
+                } else {
+                    sender.sendMessage("Usage: /dynmap serverstats reset");
+                }
             } else if (c.equals("sendtoweb") && checkPlayerPermission(sender, "sendtoweb")) {
                 String msg = "";
                 for(int i = 1; i < args.length; i++) {
@@ -2077,6 +2105,10 @@ public class DynmapCore implements DynmapCommonAPI {
                 || (subcommand.equals("resetstats") && checkPlayerPermission(sender, "resetstats"))) {
             if (args.length == 2) {
                 return getWorldSuggestions(args[1]);
+            }
+        } else if (subcommand.equals("serverstats") && checkPlayerPermission(sender, "serverstats")) {
+            if (args.length == 2 && "reset".startsWith(args[1].toLowerCase())) {
+                return Collections.singletonList("reset");
             }
         } else if (subcommand.equals("pause") && checkPlayerPermission(sender, "pause")) {
             List<String> suggestions = Arrays.asList("full", "update", "all", "none");

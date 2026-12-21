@@ -30,6 +30,12 @@ directory; intermediates land in `build/`.
 - `snakeyaml` is pinned at 1.23 intentionally — newer versions break on Windows-encoded config files
 - **Storage is file tree only** — the SQL/SQLite/S3 backends and the external-webserver (PHP,
   `JsonFileClientUpdateComponent`) mode were removed; do not reintroduce them
+- **Server stats** (`server-stats: true`): `ServerStatsRecorder` samples players / process CPU
+  (avg over the minute) / load avg / JVM heap / disk of the dynmap folder's drive every 60s into
+  `dynmap/serverstats.db` (sqlite-jdbc 3.41.2.2, shaded but NOT relocated - native lib lookup;
+  driver instantiated directly, not via DriverManager). Served by `ServerStatsServlet`
+  (`/up/serverstats?from=&to=`), shown by `js/serverstats.js` (top-left button, per-day charts),
+  cleared with `/dynmap serverstats reset`. This is not a storage backend.
 - **Web updates are WebSocket-pushed** (no more AJAX polling by default): `DynmapWebSocketServer`
   (org.dynmap.web, Java-WebSocket 1.5.7, shaded+relocated with slf4j-api) listens on `websocket-port`
   (default 8124; 0 = disabled). `InternalClientUpdateComponent.writeUpdates()` broadcasts each cycle;

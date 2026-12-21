@@ -440,6 +440,8 @@ DynMap.prototype = {
 		}
 
 		me.initLogin();
+		if (window.DynmapServerStats && !me.nogui && me.options.url.serverstats)
+			new DynmapServerStats(me);
 
 		me.selectMap(me.defaultworld.defaultmap);
 

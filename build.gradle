@@ -57,6 +57,7 @@ dependencies {
     implementation 'com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20180219.1'
     implementation 'org.spongepowered:spongeapi:7.0.0'
     implementation 'org.java-websocket:Java-WebSocket:1.5.7'	// WebSocket push updates (replaces web UI polling)
+    implementation 'org.xerial:sqlite-jdbc:3.41.2.2'	// server stats history (dynmap/serverstats.db); last line known to run on Java 8 - do not relocate (native lib lookup)
     implementation 'org.slf4j:slf4j-api:2.0.6'			// required by Java-WebSocket (no binding: runs as NOP logger)
 }
 
@@ -102,6 +103,7 @@ shadowJar {
         include(dependency('org.eclipse.jetty.orbit:javax.servlet:'))
         include(dependency('org.java-websocket:Java-WebSocket:'))
         include(dependency('org.slf4j:slf4j-api:'))
+        include(dependency('org.xerial:sqlite-jdbc:'))
         exclude("META-INF/maven/**")
         exclude("META-INF/services/**")
         // FML 1.12.2 (ASM 5.2) cannot parse Java 9+ class files and rejects the
