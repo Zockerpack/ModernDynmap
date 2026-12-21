@@ -1522,11 +1522,11 @@ public class MarkerAPIImpl implements MarkerAPI, Event.Listener<DynmapWorld> {
 
         String cmd = args[0];
 
-        if (cmd.equals("addcorner") && core.checkPlayerPermission(sender, "marker.addarea")) {
+        if (cmd.equals("addcorner") && core.hasPermission(sender, "marker.addarea")) {
             if (args.length == 5) {
                 return core.getWorldSuggestions(args[4]);
             }
-        } else if (core.checkPlayerPermission(sender, "marker." + cmd)
+        } else if (core.hasPermission(sender, "marker." + cmd)
                 && tabCompletions.containsKey(cmd)) {
             return core.getFieldValueSuggestions(args, tabCompletions.get(cmd));
         }

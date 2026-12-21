@@ -187,49 +187,49 @@ public class DynmapMapCommands {
 		String cmd = args[0];
 
 		if (cmd.equalsIgnoreCase("worldlist")
-				&& core.checkPlayerPermission(sender, "dmap.worldlist")) {
+				&& core.hasPermission(sender, "dmap.worldlist")) {
 			List<String> suggestions = core.getWorldSuggestions(args[args.length - 1]);
 			suggestions.removeAll(Arrays.asList(args)); //Remove suggestions present in other arguments
 
 			return suggestions;
 		} else if ((cmd.equalsIgnoreCase("maplist")
-				&& core.checkPlayerPermission(sender, "dmap.maplist"))
+				&& core.hasPermission(sender, "dmap.maplist"))
 				|| (cmd.equalsIgnoreCase("worldgetlimits")
-				&& core.checkPlayerPermission(sender, "dmap.worldlist"))) {
+				&& core.hasPermission(sender, "dmap.worldlist"))) {
 			if (args.length == 2) {
 				return core.getWorldSuggestions(args[1]);
 			}
 		} else if (cmd.equalsIgnoreCase("worldremovelimit")
-				&& core.checkPlayerPermission(sender, "dmap.worldset")) {
+				&& core.hasPermission(sender, "dmap.worldset")) {
 			if (args.length == 2) {
 				return core.getWorldSuggestions(args[1]);
 			}
 		} else if (cmd.equalsIgnoreCase("worldaddlimit")
-				&& core.checkPlayerPermission(sender, "dmap.worldset")) {
+				&& core.hasPermission(sender, "dmap.worldset")) {
 			if (args.length == 2) {
 				return core.getWorldSuggestions(args[1]);
 			} else {
 				return core.getFieldValueSuggestions(args, tabCompletions.get("worldaddlimit"));
 			}
 		} else if (cmd.equalsIgnoreCase("worldset")
-				&& core.checkPlayerPermission(sender, "dmap.worldset")) {
+				&& core.hasPermission(sender, "dmap.worldset")) {
 			if (args.length == 2) {
 				return core.getWorldSuggestions(args[1]);
 			} else {
 				return core.getFieldValueSuggestions(args, tabCompletions.get("worldset"));
 			}
 		} else if (cmd.equalsIgnoreCase("mapdelete")
-				&& core.checkPlayerPermission(sender, "dmap.mapdelete")) {
+				&& core.hasPermission(sender, "dmap.mapdelete")) {
 			if (args.length == 2) {
 				return core.getMapSuggestions(args[1]);
 			}
 		} else if (cmd.equalsIgnoreCase("worldreset")
-				&& core.checkPlayerPermission(sender, "dmap.worldreset")) {
+				&& core.hasPermission(sender, "dmap.worldreset")) {
 			if (args.length == 2) {
 				return core.getWorldSuggestions(args[1]);
 			}
 		} else if (cmd.equalsIgnoreCase("mapset")
-				&& core.checkPlayerPermission(sender, "dmap.mapset")) {
+				&& core.hasPermission(sender, "dmap.mapset")) {
 			if (args.length == 2) {
 				return core.getMapSuggestions(args[1]);
 			} else {

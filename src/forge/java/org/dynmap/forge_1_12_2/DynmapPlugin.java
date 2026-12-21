@@ -1624,6 +1624,22 @@ public class DynmapPlugin
         Log.info("Disabled");
     }
 
+    List<String> getTabCompletions(ICommandSender sender, String cmd, String[] args)
+    {
+        if (core == null || !core_enabled)
+            return Collections.emptyList();
+        DynmapCommandSender dsender;
+        if (sender instanceof EntityPlayer)
+            dsender = getOrAddPlayer((EntityPlayer)sender);
+        else
+            dsender = new ForgeCommandSender(sender);
+        try {
+            return core.getTabCompletions(dsender, cmd, args);
+        } catch (RuntimeException e) {    /* never let a completion bug break the chat input */
+            return Collections.emptyList();
+        }
+    }
+
     void onCommand(ICommandSender sender, String cmd, String[] args)
     {
         DynmapCommandSender dsender;
@@ -2135,6 +2151,20 @@ class DynmapCommandHandler extends CommandBase
     @Override
     public String getUsage(ICommandSender arg0) {
         return "Run /" + cmd + " help for details on using command";
+    }
+
+    /* Ops only (any op level; console and command blocks always). Non-ops can neither run these
+     * commands nor get them tab completed. The vanilla default would require op level 4. */
+    @Override
+    public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+        if (sender instanceof EntityPlayerMP)
+            return server.getPlayerList().canSendCommands(((EntityPlayerMP) sender).getGameProfile());
+        return true;
+    }
+
+    @Override
+    public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos targetPos) {
+        return plugin.getTabCompletions(sender, cmd, args);
     }
 }
 

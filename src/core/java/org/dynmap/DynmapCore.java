@@ -33,6 +33,7 @@ import java.util.TreeSet;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -1228,32 +1229,20 @@ public class DynmapCore implements DynmapCommonAPI {
     }
 
     private static final Set<String> commands = new HashSet<String>(Arrays.asList(new String[] {
-        "render",
+        "help",
+        "version",
+        "url",
         "hide",
         "show",
-        "version",
         "fullrender",
         "cancelrender",
-        "radiusrender",
-        "updaterender",
-        "stats",
-        "triggerstats",
-        "resetstats",
-        "serverstats",
-        "sendtoweb",
         "pause",
-        "purgequeue",
         "purgemap",
         "purgeworld",
-        "quiet",
-        "ids-for-ip",
-        "ips-for-id",
-        "add-id-for-ip",
-        "del-id-for-ip",
-        "webregister",
-        "dumpmemory",
-        "url",
-        "help"}));
+        "stats",
+        "serverstats",
+        "sendtoweb",
+        "webregister"}));
 
     private static class CommandInfo {
         final String cmd;
@@ -1282,46 +1271,25 @@ public class DynmapCore implements DynmapCommonAPI {
     
     private static final CommandInfo[] commandinfo = {
         new CommandInfo("dynmap", "", "Control execution of dynmap."),
-        new CommandInfo("dynmap", "hide", "Hides the current player from the map."),
-        new CommandInfo("dynmap", "hide", "<player>", "Hides <player> on the map."),
-        new CommandInfo("dynmap", "show", "Shows the current player on the map."),
-        new CommandInfo("dynmap", "show", "<player>", "Shows <player> on the map."),
-        new CommandInfo("dynmap", "render", "Renders the tile at your location."),
-        new CommandInfo("dynmap", "fullrender", "Render all maps for entire world from your location."),
-        new CommandInfo("dynmap", "fullrender", "<world>", "Render all maps for world <world>."),
-        new CommandInfo("dynmap", "fullrender", "<world>:<map>", "Render map <map> of world <world>."),
-        new CommandInfo("dynmap", "fullrender", "resume <world>", "Resume render of all maps for world <world>. Skip already rendered tiles."),
-        new CommandInfo("dynmap", "fullrender", "resume <world>:<map>", "Resume render of map <map> of world <world>. Skip already rendered tiles."),
-        new CommandInfo("dynmap", "radiusrender", "<radius>", "Render at least <radius> block radius from your location on all maps."),
-        new CommandInfo("dynmap", "radiusrender", "<radius> <mapname>", "Render at least <radius> block radius from your location on map <mapname>."),
-        new CommandInfo("dynmap", "radiusrender", "<world> <x> <z> <radius>", "Render at least <radius> block radius from location <x>,<z> on world <world>."),
-        new CommandInfo("dynmap", "radiusrender", "<world> <x> <z> <radius> <map>", "Render at least <radius> block radius from location <x>,<z> on world <world> on map <map>."),
-        new CommandInfo("dynmap", "updaterender", "Render updates starting at your location on all maps."),
-        new CommandInfo("dynmap", "updaterender", "<map>", "Render updates starting at your location on map <map>."),
-        new CommandInfo("dynmap", "updaterender", "<world> <x> <z> <map>", "Render updates starting at location <x>,<z> on world <world> for map <map>."),
-        new CommandInfo("dynmap", "cancelrender", "Cancels any active renders on current world."),
-        new CommandInfo("dynmap", "cancelrender", "<world>", "Cancels any active renders of world <world>."),
-        new CommandInfo("dynmap", "stats", "Show render statistics."),
-        new CommandInfo("dynmap", "triggerstats", "Show render update trigger statistics."),
-        new CommandInfo("dynmap", "resetstats", "Reset render statistics."),
-        new CommandInfo("dynmap", "serverstats", "reset", "Delete all recorded server stats (players/CPU/RAM/disk history)."),
-        new CommandInfo("dynmap", "sendtoweb", "<msg>", "Send message <msg> to web users."),
-        new CommandInfo("dynmap", "purgequeue", "Empty all pending tile updates from update queue."),
-        new CommandInfo("dynmap", "purgequeue", "<world>", "Empty all pending tile updates from update queue for world <world>."),
-        new CommandInfo("dynmap", "purgemap", "<world> <map>", "Delete all existing tiles for map <map> on world <world>."),
-        new CommandInfo("dynmap", "purgeworld", "<world>", "Delete all existing directories for world <world>."),
-        new CommandInfo("dynmap", "pause", "Show render pause state."),
-        new CommandInfo("dynmap", "pause", "<all|none|full|update>", "Set render pause state."),
-        new CommandInfo("dynmap", "quiet", "Stop output from active jobs."),
-        new CommandInfo("dynmap", "ids-for-ip", "<ipaddress>", "Show player IDs that have logged in from address <ipaddress>."),
-        new CommandInfo("dynmap", "ips-for-id", "<player>", "Show IP addresses that have been used for player <player>."),
-        new CommandInfo("dynmap", "add-id-for-ip", "<player> <ipaddress>", "Associate player <player> with IP address <ipaddress>."),
-        new CommandInfo("dynmap", "del-id-for-ip", "<player> <ipaddress>", "Disassociate player <player> from IP address <ipaddress>."),
-        new CommandInfo("dynmap", "webregister", "Start registration process for creating web login account"),
-        new CommandInfo("dynmap", "webregister", "<player>", "Start registration process for creating web login account for player <player>"),
-        new CommandInfo("dynmap", "version", "Return version information"),
-        new CommandInfo("dynmap", "dumpmemory", "Return mempry use information"),
-        new CommandInfo("dynmap", "url", "Return confgured URL for Dynmap web"),
+        new CommandInfo("dynmap", "help", "<subcommand>", "Show help for <subcommand>."),
+        new CommandInfo("dynmap", "version", "Show version information."),
+        new CommandInfo("dynmap", "url", "Show the configured URL of the web map."),
+        new CommandInfo("dynmap", "hide", "Hide yourself on the map."),
+        new CommandInfo("dynmap", "hide", "<player>", "Hide <player> on the map."),
+        new CommandInfo("dynmap", "show", "Show yourself on the map."),
+        new CommandInfo("dynmap", "show", "<player>", "Show <player> on the map."),
+        new CommandInfo("dynmap", "fullrender", "<world>[:<map>]", "Pre-render every tile of <world> (or only <map>). Not needed for normal use: tiles render on demand."),
+        new CommandInfo("dynmap", "fullrender", "resume <world>[:<map>]", "Resume a full render, skipping tiles that already exist."),
+        new CommandInfo("dynmap", "cancelrender", "[<world>]", "Cancel the full render of <world> (default: your world)."),
+        new CommandInfo("dynmap", "pause", "", "Show whether rendering is paused."),
+        new CommandInfo("dynmap", "pause", "<all|none|full|update>", "Pause/resume full renders, update renders, or both."),
+        new CommandInfo("dynmap", "purgemap", "<world> <map>", "Delete all tiles of map <map> on <world> (they re-render when viewed)."),
+        new CommandInfo("dynmap", "purgeworld", "<world>", "Delete all tiles of every map on <world>."),
+        new CommandInfo("dynmap", "stats", "[<world>]", "Show render statistics."),
+        new CommandInfo("dynmap", "stats", "reset [<world>]", "Reset render statistics."),
+        new CommandInfo("dynmap", "serverstats", "reset", "Delete the recorded server stats history (players/CPU/RAM/disk)."),
+        new CommandInfo("dynmap", "sendtoweb", "<message>", "Send <message> to the web map chat."),
+        new CommandInfo("dynmap", "webregister", "[<player>]", "Start registration of a web login account."),
         new CommandInfo("dmarker", "", "Manipulate map markers."),
         new CommandInfo("dmarker", "add", "<label>", "Add new marker with label <label> at current location (use double-quotes if spaces needed)."),
         new CommandInfo("dmarker", "add", "id:<id> <label>", "Add new marker with ID <id> at current location (use double-quotes if spaces needed)."),
@@ -1442,8 +1410,12 @@ public class DynmapCore implements DynmapCommonAPI {
         List<String> suggestions = new ArrayList<>();
 
         for (CommandInfo ci : commandinfo) {
-            //TODO: Permission checks
-            if (ci.matches(cmd) && ci.subcmd.startsWith(arg) && !suggestions.contains(ci.subcmd)) {
+            if (ci.matches(cmd) && !ci.subcmd.isEmpty() && ci.subcmd.startsWith(arg) && !suggestions.contains(ci.subcmd)) {
+                if (cmd.equals("dynmap")) {
+                    String perm = subcommandPermission(ci.subcmd);
+                    if (perm != null && !hasPermission(sender, perm))
+                        continue;
+                }
                 suggestions.add(ci.subcmd);
             }
         }
@@ -1630,108 +1602,7 @@ public class DynmapCore implements DynmapCommonAPI {
                 return true;
             }
             
-            if (c.equals("render") && checkPlayerPermission(sender,"render")) {
-                if (player != null) {
-                    DynmapLocation loc = player.getLocation();
-                    if (loc != null) {
-                        mapManager.touch(loc.world, (int)loc.x, (int)loc.y, (int)loc.z, "render");
-                        sender.sendMessage("Tile render queued.");
-                    }
-                }
-                else {
-                    sender.sendMessage("Command can only be issued by player.");
-                }
-            }
-            else if(c.equals("radiusrender") && checkPlayerPermission(sender,"radiusrender")) {
-                int radius = 0;
-                String mapname = null;
-                DynmapLocation loc = null;
-                if((args.length == 2) || (args.length == 3)) {  /* Just radius, or <radius> <map> */
-                    try {
-                        radius = Integer.parseInt(args[1]); /* Parse radius */
-                    } catch (NumberFormatException nfe) {
-                        sender.sendMessage("Invalid radius: " + args[1]);
-                        return true;
-                    }
-                    if(radius < 0)
-                        radius = 0;
-                    if(args.length > 2)
-                        mapname = args[2];
-                    if (player != null)
-                        loc = player.getLocation();
-                    else
-                        sender.sendMessage("Command require <world> <x> <z> <radius> if issued from console.");
-                }
-                else if(args.length > 3) {  /* <world> <x> <z> */
-                    DynmapWorld w = mapManager.worldsLookup.get(args[1]);   /* Look up world */
-                    if(w == null) {
-                        sender.sendMessage("World '" + args[1] + "' not defined/loaded");
-                    }
-                    int x = 0, z = 0;
-                    try {
-                        x = Integer.parseInt(args[2]);
-                    } catch (NumberFormatException nfe) {
-                        sender.sendMessage("Invalid x coord: " + args[2]);
-                        return true;
-                    }
-                    try {
-                        z = Integer.parseInt(args[3]);
-                    } catch (NumberFormatException nfe) {
-                        sender.sendMessage("Invalid z coord: " + args[3]);
-                        return true;
-                    }
-                    if(args.length > 4) {
-                        try {
-                            radius = Integer.parseInt(args[4]);
-                        } catch (NumberFormatException nfe) {
-                            sender.sendMessage("Invalid radius: " + args[4]);
-                            return true;
-                        }
-                    }
-                    if(args.length > 5)
-                        mapname = args[5];
-                    if(w != null)
-                        loc = new DynmapLocation(w.getName(), x, 64, z);
-                }
-                if(loc != null)
-                    mapManager.renderWorldRadius(loc, sender, mapname, radius);
-            } else if(c.equals("updaterender") && checkPlayerPermission(sender,"updaterender")) {
-                String mapname = null;
-                DynmapLocation loc = null;
-                if(args.length <= 3) {  /* Just command, or command plus map */
-                    if(args.length > 1)
-                        mapname = args[1];
-                    if (player != null)
-                        loc = player.getLocation();
-                    else
-                        sender.sendMessage("Command require <world> <x> <z> <mapname> if issued from console.");
-                }
-                else {  /* <world> <x> <z> */
-                    DynmapWorld w = mapManager.worldsLookup.get(args[1]);   /* Look up world */
-                    if(w == null) {
-                        sender.sendMessage("World '" + args[1] + "' not defined/loaded");
-                    }
-                    int x = 0, z = 0;
-                    try {
-                        x = Integer.parseInt(args[2]);
-                    } catch (NumberFormatException nfe) {
-                        sender.sendMessage("Invalid x coord: " + args[2]);
-                        return true;
-                    }
-                    try {
-                        z = Integer.parseInt(args[3]);
-                    } catch (NumberFormatException nfe) {
-                        sender.sendMessage("Invalid z coord: " + args[3]);
-                        return true;
-                    }
-                    if(args.length > 4)
-                        mapname = args[4];
-                    if(w != null)
-                        loc = new DynmapLocation(w.getName(), x, 64, z);
-                }
-                if(loc != null)
-                    mapManager.renderFullWorld(loc, sender, mapname, true, false);
-            } else if (c.equals("hide")) {
+            if (c.equals("hide")) {
                 if (args.length == 1) {
                     if(player != null && checkPlayerPermission(sender,"hide.self")) {
                         playerList.setVisible(player.getName(),false);
@@ -1808,15 +1679,6 @@ public class DynmapCore implements DynmapCommonAPI {
                 } else {
                     sender.sendMessage("World name is required");
                 }
-            } else if (c.equals("purgequeue") && checkPlayerPermission(sender, "purgequeue")) {
-                if (args.length > 1) {
-                    for (int i = 1; i < args.length; i++) {
-                        mapManager.purgeQueue(sender, args[i]);
-                    }
-                }
-                else {
-                    mapManager.purgeQueue(sender, null);
-                }
             } else if (c.equals("purgemap") && checkPlayerPermission(sender,"purgemap")) {
                 if (args.length > 2) {
                     mapManager.purgeMap(sender, args[1], args[2]);
@@ -1829,17 +1691,14 @@ public class DynmapCore implements DynmapCommonAPI {
                 } else {
                     sender.sendMessage("World name is required");
                 }
-            } /*else if (c.equals("reload") && checkPlayerPermission(sender, "reload")) {
-                sender.sendMessage("Reloading Dynmap...");
-                getServer().reload();
-                sender.sendMessage("Dynmap reloaded");
-            } */else if (c.equals("stats") && checkPlayerPermission(sender, "stats")) {
+            } else if (c.equals("stats") && args.length > 1 && args[1].equals("reset")) {
+                if (checkPlayerPermission(sender, "resetstats"))
+                    mapManager.resetStats(sender, (args.length > 2) ? args[2] : null);
+            } else if (c.equals("stats") && checkPlayerPermission(sender, "stats")) {
                 if(args.length == 1)
                     mapManager.printStats(sender, null);
                 else
                     mapManager.printStats(sender, args[1]);
-            } else if (c.equals("triggerstats") && checkPlayerPermission(sender, "stats")) {
-                mapManager.printTriggerStats(sender);
             } else if (c.equals("pause") && checkPlayerPermission(sender, "pause")) {
                 if(args.length == 1) {
                 }
@@ -1875,11 +1734,6 @@ public class DynmapCore implements DynmapCommonAPI {
                     sender.sendMessage("Zoom out processing is TPS PAUSED");
                 else
                     sender.sendMessage("Zoom out processing is ACTIVE");
-            } else if (c.equals("resetstats") && checkPlayerPermission(sender, "resetstats")) {
-                if(args.length == 1)
-                    mapManager.resetStats(sender, null);
-                else
-                    mapManager.resetStats(sender, args[1]);
             } else if (c.equals("serverstats") && checkPlayerPermission(sender, "serverstats")) {
                 if (serverStats == null) {
                     sender.sendMessage("Server stats recording is disabled");
@@ -1899,74 +1753,14 @@ public class DynmapCore implements DynmapCommonAPI {
                     msg += args[i] + " ";
                 }
                 this.sendBroadcastToWeb("dynmap", msg);
-            } else if(c.equals("ids-for-ip") && checkPlayerPermission(sender, "ids-for-ip")) {
-                if(args.length > 1) {
-                    List<String> ids = getIDsForIP(args[1]);
-                    sender.sendMessage("IDs logged in from address " + args[1] + " (most recent to least):");
-                    if(ids != null) {
-                        for(String id : ids)
-                            sender.sendMessage("  " + id);
-                    }
-                }
-                else {
-                    sender.sendMessage("IP address required as parameter");
-                }
-            } else if(c.equals("ips-for-id") && checkPlayerPermission(sender, "ips-for-id")) {
-                if(args.length > 1) {
-                    sender.sendMessage("IP addresses logged for player " + args[1] + ":");
-                    for(String ip: ids_by_ip.keySet()) {
-                        LinkedList<String> ids = ids_by_ip.get(ip);
-                        if((ids != null) && ids.contains(args[1])) {
-                            sender.sendMessage("  " + ip);
-                        }
-                    }
-                }
-                else {
-                    sender.sendMessage("Player ID required as parameter");
-                }
-            } else if((c.equals("add-id-for-ip") && checkPlayerPermission(sender, "add-id-for-ip")) ||
-                    (c.equals("del-id-for-ip") && checkPlayerPermission(sender, "del-id-for-ip"))) {
-                if(args.length > 2) {
-                    String ipaddr = "";
-                    try {
-                        InetAddress ip = InetAddress.getByName(args[2]);
-                        ipaddr = ip.getHostAddress();
-                    } catch (UnknownHostException uhx) {
-                        sender.sendMessage("Invalid address : " + args[2]);
-                        return true;
-                    }
-                    LinkedList<String> ids = ids_by_ip.get(ipaddr);
-                    if(ids == null) {
-                        ids = new LinkedList<String>();
-                        ids_by_ip.put(ipaddr, ids);
-                    }
-                    ids.remove(args[1]); /* Remove existing, if any */
-                    if(c.equals("add-id-for-ip")) {
-                        ids.addFirst(args[1]);  /* And add us first */
-                        sender.sendMessage("Added player ID '" + args[1] + "' to address '" + ipaddr + "'");
-                    }
-                    else {
-                        sender.sendMessage("Removed player ID '" + args[1] + "' from address '" + ipaddr + "'");
-                    }
-                    saveIDsByIP();
-                }
-                else {
-                    sender.sendMessage("Needs player ID and IP address");
-                }
             } else if(c.equals("webregister") && checkPlayerPermission(sender, "webregister")) {
                 if(authmgr != null)
                     return authmgr.processWebRegisterCommand(this, sender, player, args);
                 else
                     sender.sendMessage("Login support is not enabled");
             }
-            else if (c.equals("quiet") && checkPlayerPermission(sender, "quiet")) {
-                mapManager.setJobsQuiet(sender);
-            }
             else if(c.equals("help")) {
                 printCommandHelp(sender, cmd, (args.length > 1)?args[1]:"");
-            }
-            else if(c.equals("dumpmemory") && checkPlayerPermission(sender, "dumpmemory")) {
-            	TexturePack.tallyMemory(sender);
             }
             else if(c.equals("version")) {
                 sender.sendMessage("Modern Dynmap version: core=" + this.getDynmapCoreVersion() + ", plugin=" + this.getDynmapPluginVersion() + " (fork of Dynmap for Minecraft 1.12.2 Forge)");
@@ -2032,49 +1826,24 @@ public class DynmapCore implements DynmapCommonAPI {
             player = (DynmapPlayer) sender;
         }
 
-        if (subcommand.equals("radiusrender") && checkPlayerPermission(sender, "radiusrender")) {
-            if(args.length == 2) { // /dynmap radiusrender *<world>* <x> <z> <radius> <map>
-                return getWorldSuggestions(args[1]);
-            } if(args.length == 3 && player != null) { // /dynmap radiusrender <radius> *<mapname>*
-            	try (Scanner sc = new Scanner(args[1])) {
-            		if(sc.hasNextInt(10)) { //Only show map suggestions if a number was entered before
-            			return getMapSuggestions(player.getLocation().world, args[2], false);
-            		}
-            	}
-            } else if(args.length == 6) { // /dynmap radiusrender <world> <x> <z> <radius> *<map>*
-                return getMapSuggestions(args[1], args[5], false);
-            }
-        } else if (subcommand.equals("updaterender") && checkPlayerPermission(sender, "updaterender")) {
-            if(args.length == 2) { // /dynmap updaterender *<world>* <x> <z> <map>/*<map>*
-                List<String> suggestions = getWorldSuggestions(args[1]);
-
-                if(player != null) {
-                    suggestions.addAll(getMapSuggestions(player.getLocation().world, args[1], false));
-                }
-
-                return suggestions;
-            } else if(args.length == 5) { // /dynmap updaterender <world> <x> <z> *<map>*
-                return getMapSuggestions(args[1], args[4], false);
-            }
-        } else if (subcommand.equals("hide") && checkPlayerPermission(sender, "hide.others")) {
-            if(args.length == 2) { // /dynmap hide *<player>*
-                final String arg = args[1];
+        String last = args[args.length - 1];
+        if (subcommand.equals("hide") && hasPermission(sender, "hide.others")) {
+            if (args.length == 2) { // /dynmap hide *<player>*
                 return playerList.getVisiblePlayers().stream()
                         .map(DynmapPlayer::getName)
-                        .filter(name -> name.startsWith(arg))
+                        .filter(name -> name.startsWith(last))
                         .collect(Collectors.toList());
             }
-        } else if (subcommand.equals("show") && checkPlayerPermission(sender, "show.others")) {
-            if(args.length == 2) { // /dynmap show *<player>*
-                final String arg = args[1];
+        } else if (subcommand.equals("show") && hasPermission(sender, "show.others")) {
+            if (args.length == 2) { // /dynmap show *<player>*
                 return playerList.getHiddenPlayers().stream()
                         .map(DynmapPlayer::getName)
-                        .filter(name -> name.startsWith(arg))
+                        .filter(name -> name.startsWith(last))
                         .collect(Collectors.toList());
             }
-        } else if (subcommand.equals("fullrender") && checkPlayerPermission(sender, "fullrender")) {
-            List<String> suggestions = getWorldSuggestions(args[args.length - 1]); //World suggestions
-            suggestions.addAll(getMapSuggestions(args[args.length - 1])); //world:map suggestions
+        } else if (subcommand.equals("fullrender") && hasPermission(sender, "fullrender")) {
+            List<String> suggestions = getWorldSuggestions(last); //World suggestions
+            suggestions.addAll(getMapSuggestions(last)); //world:map suggestions
 
             //Remove suggestions present in other arguments
             for (String arg : args) {
@@ -2082,60 +1851,74 @@ public class DynmapCore implements DynmapCommonAPI {
             }
 
             //Add resume if previous argument wasn't resume
-            if ("resume".startsWith(args[args.length - 1])
+            if ("resume".startsWith(last)
                     && (args.length == 2 || !args[args.length - 2].equals("resume"))) {
                 suggestions.add("resume");
             }
 
             return suggestions;
-        } else if ((subcommand.equals("cancelrender") && checkPlayerPermission(sender, "cancelrender"))
-                || (subcommand.equals("purgequeue") && checkPlayerPermission(sender, "purgequeue"))) {
-            List<String> suggestions = getWorldSuggestions(args[args.length - 1]);
+        } else if (subcommand.equals("cancelrender") && hasPermission(sender, "cancelrender")) {
+            List<String> suggestions = getWorldSuggestions(last);
             suggestions.removeAll(Arrays.asList(args)); //Remove worlds present in other arguments
-
             return suggestions;
-        } else if (subcommand.equals("purgemap") && checkPlayerPermission(sender, "purgemap")) {
+        } else if (subcommand.equals("purgemap") && hasPermission(sender, "purgemap")) {
             if (args.length == 2) { // /dynmap purgemap *<world>* <map>
-                return getWorldSuggestions(args[1]);
+                return getWorldSuggestions(last);
             } else if (args.length == 3) { // /dynmap purgemap <world> *<map>*
-                return getMapSuggestions(args[1], args[2], false);
+                return getMapSuggestions(args[1], last, false);
             }
-        } else if ((subcommand.equals("purgeworld") && checkPlayerPermission(sender, "purgeworld"))
-                || (subcommand.equals("stats") && checkPlayerPermission(sender, "stats"))
-                || (subcommand.equals("resetstats") && checkPlayerPermission(sender, "resetstats"))) {
+        } else if (subcommand.equals("purgeworld") && hasPermission(sender, "purgeworld")) {
             if (args.length == 2) {
-                return getWorldSuggestions(args[1]);
+                return getWorldSuggestions(last);
             }
-        } else if (subcommand.equals("serverstats") && checkPlayerPermission(sender, "serverstats")) {
-            if (args.length == 2 && "reset".startsWith(args[1].toLowerCase())) {
+        } else if (subcommand.equals("stats") && hasPermission(sender, "stats")) {
+            if (args.length == 2) { // /dynmap stats *<world>|reset*
+                List<String> suggestions = getWorldSuggestions(last);
+                if ("reset".startsWith(last) && hasPermission(sender, "resetstats"))
+                    suggestions.add("reset");
+                return suggestions;
+            } else if (args.length == 3 && args[1].equals("reset")) { // /dynmap stats reset *<world>*
+                return getWorldSuggestions(last);
+            }
+        } else if (subcommand.equals("serverstats") && hasPermission(sender, "serverstats")) {
+            if (args.length == 2 && "reset".startsWith(last)) {
                 return Collections.singletonList("reset");
             }
-        } else if (subcommand.equals("pause") && checkPlayerPermission(sender, "pause")) {
-            List<String> suggestions = Arrays.asList("full", "update", "all", "none");
-
+        } else if (subcommand.equals("pause") && hasPermission(sender, "pause")) {
             if (args.length == 2) {
-                final String arg = args[1];
-                return suggestions.stream().filter(suggestion -> suggestion.startsWith(arg))
+                return Stream.of("all", "none", "full", "update")
+                        .filter(suggestion -> suggestion.startsWith(last))
                         .collect(Collectors.toList());
             }
-        } else if((subcommand.equals("ips-for-id") && checkPlayerPermission(sender, "ips-for-id"))
-                || (subcommand.equals("add-id-for-ip") && checkPlayerPermission(sender, "add-id-for-ip"))
-                || (subcommand.equals("del-id-for-ip") && checkPlayerPermission(sender, "del-id-for-ip"))
-                || (subcommand.equals("webregister") && checkPlayerPermission(sender, "webregister.other"))) {
-            if(args.length == 2) {
-                final String arg = args[1];
+        } else if (subcommand.equals("webregister") && hasPermission(sender, "webregister.other")) {
+            if (args.length == 2) {
                 return Arrays.stream(playerList.getOnlinePlayers())
                         .map(DynmapPlayer::getName)
-                        .filter(name -> name.startsWith(arg))
+                        .filter(name -> name.startsWith(last))
                         .collect(Collectors.toList());
             }
-        } else if(subcommand.equals("help")) {
-            if(args.length == 2) {
-                return getSubcommandSuggestions(sender, "dynmap", args[1]);
+        } else if (subcommand.equals("help")) {
+            if (args.length == 2) {
+                return getSubcommandSuggestions(sender, "dynmap", last);
             }
         }
 
         return Collections.emptyList();
+    }
+
+    /** Silent permission check (no "no permission" message) - for tab completion. */
+    public boolean hasPermission(DynmapCommandSender sender, String permission) {
+        return !(sender instanceof DynmapPlayer) || sender.isOp() || sender.hasPrivilege(permission.toLowerCase());
+    }
+
+    /** Permission a /dynmap subcommand needs to be offered in tab completion (null = everyone). */
+    private static String subcommandPermission(String subcmd) {
+        switch (subcmd) {
+            case "help": case "version": case "url": return null;
+            case "hide": return "hide.self";
+            case "show": return "show.self";
+            default: return subcmd;
+        }
     }
 
     public boolean checkPlayerPermission(DynmapCommandSender sender, String permission) {

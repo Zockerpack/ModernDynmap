@@ -36,6 +36,12 @@ directory; intermediates land in `build/`.
   driver instantiated directly, not via DriverManager). Served by `ServerStatsServlet`
   (`/up/serverstats?from=&to=`), shown by `js/serverstats.js` (top-left button, per-day charts),
   cleared with `/dynmap serverstats reset`. This is not a storage backend.
+- **Commands are op-only**: `DynmapCommandHandler.checkPermission` (DynmapPlugin.java) allows ops
+  of any level, console and command blocks; non-ops can neither run nor tab complete
+  /dynmap, /dmap, /dmarker, /dynmapexp. Tab completion is wired via `getTabCompletions` →
+  `DynmapCore.getTabCompletions` (uses the silent `hasPermission`, never `checkPlayerPermission`,
+  which messages the player). /dynmap was trimmed to: help version url hide show fullrender
+  cancelrender pause purgemap purgeworld stats [reset] serverstats sendtoweb webregister.
 - **Web updates are WebSocket-pushed** (no more AJAX polling by default): `DynmapWebSocketServer`
   (org.dynmap.web, Java-WebSocket 1.5.7, shaded+relocated with slf4j-api) listens on `websocket-port`
   (default 8124; 0 = disabled). `InternalClientUpdateComponent.writeUpdates()` broadcasts each cycle;
