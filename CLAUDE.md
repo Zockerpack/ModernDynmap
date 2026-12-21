@@ -17,7 +17,7 @@ Fabric, Forge 1.14+) have been removed from the codebase and build system.
 ./gradlew build
 ```
 
-The reobfuscated mod jar (`ModernDynmap-<version>-forge-1.12.2.jar`) ends up in the `target/`
+The reobfuscated mod jar (`ModernDynmap-1.12.2-<version>.jar`) ends up in the `target/`
 directory; intermediates land in `build/`.
 
 **JDK Requirements:**

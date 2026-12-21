@@ -22,7 +22,7 @@ apply plugin: 'net.minecraftforge.gradle.forge'
 apply plugin: 'eclipse'
 
 group = 'us.dynmap'
-version = '4.0'
+version = '4.1'
 ext.buildNumber = System.getenv().BUILD_NUMBER ?: "Dev"
 
 sourceCompatibility = 1.8
@@ -119,7 +119,7 @@ shadowJar {
     relocate('javax.servlet', 'org.dynmap.javax.servlet' )
     relocate('org.java_websocket', 'org.dynmap.java_websocket')
     relocate('org.slf4j', 'org.dynmap.slf4j')
-    archiveName = "ModernDynmap-${project.version}-forge-1.12.2.jar"
+    archiveName = "ModernDynmap-1.12.2-${project.version}.jar"
     destinationDir = file 'target'
     manifest {
         attributes 'FMLAT': 'dynmap_at.cfg'

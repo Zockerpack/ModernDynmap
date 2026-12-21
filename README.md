@@ -54,7 +54,7 @@ run on newer JDKs.
 ./gradlew build
 ```
 
-The reobfuscated mod jar is written to `target/ModernDynmap-<version>-forge-1.12.2.jar`.
+The reobfuscated mod jar is written to `target/ModernDynmap-1.12.2-<version>.jar`.
 
 ## Installing
 
