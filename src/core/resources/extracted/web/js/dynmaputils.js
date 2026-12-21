@@ -109,6 +109,14 @@ var DynmapTileLayer = L.TileLayer.extend({
 		this.setTileStatus(tile.tileName, coords, 'request');
 
 		tile.onload = function() {
+			//Dynmap - a re-rendered image swapped in by updateNamedTile: already preloaded and
+			//shown, so skip Leaflet's load handling (it would fade the tile in from black again)
+			if (tile._dmSwap) {
+				tile._dmSwap = false;
+				var sw = tile.naturalWidth;
+				me.setTileStatus(tile.tileName, tile.tileCoords, (sw == 1) ? 'queued' : ((sw == 2) ? 'nodata' : null));
+				return;
+			}
 			me._tileOnLoad(done, tile);
 
 			//Dynmap - Update load queue
@@ -122,6 +130,10 @@ var DynmapTileLayer = L.TileLayer.extend({
 		};
 
 		tile.onerror = function() {
+			if (tile._dmSwap) {
+				tile._dmSwap = false;
+				return;
+			}
 			me._tileOnError(done, tile);
 
 			//Dynmap - Update load queue
@@ -243,13 +255,44 @@ var DynmapTileLayer = L.TileLayer.extend({
 	},
 
 	updateNamedTile: function(name, timestamp) {
-		var tile = this._namedTiles[name];
+		var me = this,
+			tile = this._namedTiles[name];
 
-		if (tile) {
-			tile.url = this.getTileUrlFromName(name, timestamp);
-			this._loadQueue.push(tile);
-			this._tickLoadQueue();
+		if (!tile) {
+			return;
 		}
+		var url = this.getTileUrlFromName(name, timestamp);
+
+		//Tile still waiting for / loading its first image: just load the new URL instead
+		if (!tile.complete || this._loadQueue.indexOf(tile) > -1 || this._loadingTiles.indexOf(tile) > -1) {
+			tile.url = url;
+			if (this._loadQueue.indexOf(tile) < 0)
+				this._loadQueue.push(tile);
+			this._tickLoadQueue();
+			return;
+		}
+
+		//Shown tile: preload the new image off-screen (through the load queue), then swap it
+		//in. The visible image is never blanked, so there is no black flash.
+		var img = new Image();
+		if (tile.crossOrigin !== null && tile.crossOrigin !== undefined)
+			img.crossOrigin = tile.crossOrigin;
+		img.url = url;
+		var finish = function(ok) {
+			img.onload = img.onerror = null;
+			var i = me._loadingTiles.indexOf(img);
+			if (i > -1)
+				me._loadingTiles.splice(i, 1);
+			me._tickLoadQueue();
+			if (ok && me._namedTiles[name] === tile) {
+				tile._dmSwap = true;
+				tile.src = img.src;    /* from the browser cache - decoded instantly */
+			}
+		};
+		img.onload = function() { finish(true); };
+		img.onerror = function() { finish(false); };
+		this._loadQueue.push(img);
+		this._tickLoadQueue();
 	},
 	/* Tile status overlay - live feedback on what the map is doing per tile:
 	 *   request: image requested from the server, response pending (blue, dashed)
